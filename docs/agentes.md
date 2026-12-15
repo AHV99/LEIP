@@ -5,6 +5,7 @@ Cuando la ingesta deja un incidente de contenido en `leip_incidente`, este módu
 - **LangChain** (`create_agent`): cada agente es un loop de modelo y herramientas con salida estructurada (`Diagnostico` o `Propuesta`).
 - **LangGraph**: el flujo del incidente es un grafo con un `interrupt` para la revisión humana. El estado se guarda en PostgreSQL con `thread_id = run_id`, así que la aprobación puede llegar días después.
 - **LangSmith**: con `LANGSMITH_TRACING=true` se trazan el grafo, cada agente y cada llamada a herramientas, sin código extra.
+  Las trazas van a la dirección `leip-agents` en el entorno `local` (`LANGSMITH_AGENT_ID` y `LANGSMITH_AGENT_ENVIRONMENT`). No uses `LANGSMITH_PROJECT` al mismo tiempo: el SDK deja de trazar.
   La ingesta también se traza: cada `ejecutar` es una corrida `ingesta` con A y B anidados (`@traceable` en `leip_ingesta`). Las entradas se filtran para que no salgan API keys ni el DSN.
 
 ```mermaid
