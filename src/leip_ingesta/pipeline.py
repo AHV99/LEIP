@@ -1,5 +1,6 @@
 """Punto de entrada de la ingesta automática PDF/HTML."""
 
+import contextvars
 import json
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -9,11 +10,14 @@ from uuid import uuid4
 from leip_tools import ReadError, TechnicalError, ToolError
 from pdfminer.pdfparser import PDFSyntaxError
 
-from .agentes import CONTRATO, VERSION, ErrorModelo
+from .agentes import CONTRATO, VERSION, ErrorModelo, traceable
 from .extraccion import extraer
 from .validacion import Rechazo, comparar, esperado, validar
 
 
+# Solo el ID de la fuente: los agentes llevan API keys y el almacén el DSN.
+@traceable(run_type="chain", name="ingesta",
+           process_inputs=lambda e: {"fuente": e["registro"]["fuente"]})
 def ejecutar(registro, agente_a, agente_b, almacen):
     """Fija la versión activa, ejecuta la fuente y registra el resultado."""
     registro = deepcopy(registro)
@@ -87,7 +91,8 @@ def _interpretar(publicaciones, config, ejecucion, a, b, intento):
         intento["interpretaciones"].append(evidencia)
         errores = {}
         with ThreadPoolExecutor(max_workers=2) as pool:
-            tareas = {nombre: pool.submit(agente.interpretar, paquete)
+            # Copiar el contexto deja A y B dentro de la traza de la ingesta.
+            tareas = {nombre: pool.submit(contextvars.copy_context().run, agente.interpretar, paquete)
                       for nombre, agente in (("A", a), ("B", b))}
             for nombre, tarea in tareas.items():
                 try:

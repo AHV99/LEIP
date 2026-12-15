@@ -6,6 +6,26 @@ from typing import Protocol
 
 import requests
 
+try:
+    from langsmith import get_current_run_tree, traceable
+except ImportError:  # sin LangSmith instalado no se traza
+    def traceable(**_):
+        return lambda funcion: funcion
+
+    def get_current_run_tree():
+        return None
+
+
+def _traza(nombre, proveedor):
+    """Traza la llamada. LangSmith no manda self, así que la API key no sale."""
+    return traceable(run_type="llm", name=nombre, metadata={"ls_provider": proveedor})
+
+
+def _anotar_modelo(modelo):
+    traza = get_current_run_tree()
+    if traza is not None:
+        traza.add_metadata({"ls_model_name": modelo})
+
 
 def objeto(**campos):
     return {"type": "object", "properties": campos, "required": list(campos),
@@ -65,7 +85,9 @@ class Claude:
     max_tokens: int = 8192
     timeout: float = 120
 
+    @_traza("agente A", "anthropic")
     def interpretar(self, paquete: str) -> dict:
+        _anotar_modelo(self.modelo)
         mensaje = _solicitar(
             "Claude", "https://api.anthropic.com/v1/messages",
             {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"},
@@ -91,7 +113,9 @@ class OpenAI:
     max_tokens: int = 8192
     timeout: float = 120
 
+    @_traza("agente B", "openai")
     def interpretar(self, paquete: str) -> dict:
+        _anotar_modelo(self.modelo)
         respuesta = _solicitar(
             "OpenAI", "https://api.openai.com/v1/responses",
             {"Authorization": f"Bearer {self.api_key}"},
