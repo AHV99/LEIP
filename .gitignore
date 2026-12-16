@@ -50,6 +50,9 @@ Desktop.ini
 *.swo
 *~
 
+# Salida de compilación LaTeX local
+/docs/build/
+
 # Auxiliares de compilación LaTeX (se conservan fuentes, imágenes y PDF)
 *.aux
 *.bbl

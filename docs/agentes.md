@@ -2,6 +2,8 @@
 
 Cuando la ingesta deja un incidente de contenido en `leip_incidente`, este módulo lo investiga, propone una reparación y espera la aprobación humana. Los agentes A y B no cambian: siguen siendo llamadas acotadas sin herramientas, controladas por código.
 
+El diseño completo está en [arquitectura_general.md](arquitectura_general.md) y [modulo_extraccion_validacion.md](modulo_extraccion_validacion.md).
+
 - **LangChain** (`create_agent`): cada agente es un loop de modelo y herramientas con salida estructurada (`Diagnostico` o `Propuesta`).
 - **LangGraph**: el flujo del incidente es un grafo con un `interrupt` para la revisión humana. El estado se guarda en PostgreSQL con `thread_id = run_id`, así que la aprobación puede llegar días después.
 - **LangSmith**: con `LANGSMITH_TRACING=true` se trazan el grafo, cada agente y cada llamada a herramientas, sin código extra.
